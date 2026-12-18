@@ -1,24 +1,33 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { lockForSignOut, recoverFailedSignOut, finishSignOut } from "@/lib/session-privacy";
 
 export default function SignOutButton() {
-  const router = useRouter();
   const supabase = createClient();
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    if (pending) return;
+    setPending(true); setMessage("");
+    lockForSignOut();
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      finishSignOut();
+    } catch { setMessage("We could not confirm sign-out. Please try again."); recoverFailedSignOut(); }
+    finally { setPending(false); }
   }
 
   return (
-    <button
+    <><button
       onClick={handleSignOut}
-      className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
+      disabled={pending}
+      className="min-h-11 whitespace-nowrap rounded-lg border border-control px-4 py-2 text-sm font-medium text-secondary transition hover:bg-subtle"
     >
-      Sign out
-    </button>
+      {pending ? "Signing out…" : "Sign out"}
+    </button>{message && <p role="alert" className="max-w-xs text-sm text-warning">{message}</p>}</>
   );
 }

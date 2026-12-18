@@ -1,6 +1,6 @@
 import { offsetToDayNumber, type PlanItem } from "@/lib/training-plans";
 
-export const planInputClass = "w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-emerald-500";
+export const planInputClass = "w-full rounded-xl border border-control bg-background px-4 py-3 text-foreground outline-none focus:border-strong";
 
 export default function ScheduleFields({ item, nextPosition = 0 }: { item?: PlanItem; nextPosition?: number }) {
   return <>

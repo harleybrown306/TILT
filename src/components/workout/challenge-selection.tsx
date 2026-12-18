@@ -40,10 +40,10 @@ export default function ChallengeSelection({
 
   if (selectedVariant === "challenge") {
     return (
-      <section className="mt-8 rounded-2xl border border-emerald-500/30 bg-slate-900 p-6" aria-label="Performed workout selection">
-        <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Performed workout</p>
+      <section className="mt-8 rounded-2xl border border-strong bg-surface p-6" aria-label="Performed workout selection">
+        <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">Performed workout</p>
         <h2 className="mt-2 text-xl font-semibold">Challenge selected</h2>
-        <p className="mt-2 text-sm text-slate-300">This workout will use the approved Challenge prescription.</p>
+        <p className="mt-2 text-sm text-secondary">This workout will use the approved Challenge prescription.</p>
       </section>
     );
   }
@@ -52,9 +52,9 @@ export default function ChallengeSelection({
 
   if (selectionLocked) {
     return (
-      <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900 p-6" aria-label="Performed workout selection">
-        <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Performed workout</p>
-        <p className="mt-2 text-sm text-slate-300">Assigned</p>
+      <section className="mt-8 rounded-2xl border border-line bg-surface p-6" aria-label="Performed workout selection">
+        <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">Performed workout</p>
+        <p className="mt-2 text-sm text-secondary">Assigned</p>
       </section>
     );
   }
@@ -84,17 +84,17 @@ export default function ChallengeSelection({
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-emerald-500/30 bg-slate-900 p-6" aria-labelledby="challenge-heading">
-      <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Optional Challenge</p>
+    <section className="mt-8 rounded-2xl border border-strong bg-surface p-6" aria-labelledby="challenge-heading">
+      <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">Optional Challenge</p>
       <h2 id="challenge-heading" className="mt-2 text-xl font-semibold">Level Up This TILT</h2>
-      <p className="mt-2 max-w-2xl text-sm text-slate-300">Assigned is your coach-prescribed workout. Challenge is an approved harder version you may choose before starting. You can also start Assigned as planned.</p>
-      {error && <p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}
+      <p className="mt-2 max-w-2xl text-sm text-secondary">Assigned is your coach-prescribed workout. Challenge is an approved harder version you may choose before starting. You can also start Assigned as planned.</p>
+      {error && <p className="mt-4 text-sm text-danger" role="alert">{error}</p>}
       <button
         type="button"
         onClick={() => void selectChallenge()}
         disabled={isSelecting}
         aria-describedby={error ? "challenge-selection-error" : undefined}
-        className="mt-5 rounded-xl border border-emerald-400 px-5 py-3 font-semibold text-emerald-300 transition hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-5 rounded-xl border border-strong px-5 py-3 font-semibold text-emphasis transition hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSelecting ? "Selecting Challenge..." : "Level Up This TILT"}
       </button>

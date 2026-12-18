@@ -1,5 +1,7 @@
+import { BrandMasthead } from "@/components/brand-logo";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { navigationLoginPath } from "@/lib/auth-continuation";
 import {
   athleteExerciseAdherenceInput,
   type AthleteAdherenceAttemptRow,
@@ -103,7 +105,7 @@ export default async function AthleteDetailPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect(navigationLoginPath(`/teams/${teamId}/athletes/${athleteId}`));
   }
 
   const [
@@ -269,17 +271,17 @@ export default async function AthleteDetailPage({
       : Math.round((completedSessions.length / totalSessions) * 100);
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-10 text-white">
-      <div className="mx-auto max-w-6xl">
+    <main className="min-h-screen bg-background px-6 py-10 text-foreground">
+      <div className="mx-auto max-w-6xl"><BrandMasthead />
         <Link
           href={`/teams/${teamId}`}
-          className="text-sm font-medium text-emerald-400 hover:text-emerald-300"
+          className="text-sm font-medium text-emphasis hover:text-emphasis"
         >
           ← Back to {team.name}
         </Link>
 
         <header className="mt-8 mb-10">
-          <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
+          <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">
             Athlete Profile
           </p>
 
@@ -287,14 +289,14 @@ export default async function AthleteDetailPage({
             {athlete.display_name || "Unnamed athlete"}
           </h1>
 
-          <p className="mt-3 text-slate-400">
+          <p className="mt-3 text-muted">
             {team.name} training activity and adherence.
           </p>
         </header>
 
         <section className="mb-10 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-            <p className="text-sm text-slate-400">
+          <div className="rounded-2xl border border-line bg-surface p-6">
+            <p className="text-sm text-muted">
               Scheduled
             </p>
 
@@ -303,8 +305,8 @@ export default async function AthleteDetailPage({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-            <p className="text-sm text-slate-400">
+          <div className="rounded-2xl border border-line bg-surface p-6">
+            <p className="text-sm text-muted">
               Completed
             </p>
 
@@ -313,8 +315,8 @@ export default async function AthleteDetailPage({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-            <p className="text-sm text-slate-400">
+          <div className="rounded-2xl border border-line bg-surface p-6">
+            <p className="text-sm text-muted">
               Completion rate
             </p>
 
@@ -326,7 +328,7 @@ export default async function AthleteDetailPage({
 
         <section className="mb-10" aria-labelledby="feedback-heading">
           <div className="mb-4">
-            <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
+            <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">
               Feedback
             </p>
 
@@ -334,7 +336,7 @@ export default async function AthleteDetailPage({
               Post-workout feedback
             </h2>
 
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-muted">
               Feedback submitted by this athlete after completed workouts.
             </p>
           </div>
@@ -344,15 +346,15 @@ export default async function AthleteDetailPage({
               {(feedback as StaffFeedback[]).map((item, index) => (
                 <article
                   key={`${item.scheduled_date}-${index}`}
-                  className="rounded-2xl border border-slate-800 bg-slate-900 p-6"
+                  className="rounded-2xl border border-line bg-surface p-6"
                 >
-                  <p className="text-sm font-semibold text-emerald-400">
+                  <p className="text-sm font-semibold text-emphasis">
                     {formatDate(item.scheduled_date)}
                   </p>
                   <h3 className="mt-2 text-xl font-semibold">
                     {item.workout_name ?? "Assigned workout"}
                   </h3>
-                  <p className="mt-3 text-sm text-slate-300">
+                  <p className="mt-3 text-sm text-secondary">
                     {item.q1_response_state === "selected"
                       ? `Most challenging: ${item.selected_exercise_label ?? "Selected exercise"}`
                       : item.q1_response_state === "none"
@@ -360,7 +362,7 @@ export default async function AthleteDetailPage({
                         : "Most challenging: Skipped"}
                   </p>
                   {item.coach_note && (
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-slate-300">
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-secondary">
                       {item.coach_note}
                     </p>
                   )}
@@ -368,7 +370,7 @@ export default async function AthleteDetailPage({
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-400">
+            <div className="rounded-2xl border border-line bg-surface p-6 text-muted">
               No post-workout feedback has been submitted yet.
             </div>
           )}
@@ -376,7 +378,7 @@ export default async function AthleteDetailPage({
 
         <section className="mb-10">
           <div className="mb-4">
-            <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
+            <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">
               Training
             </p>
 
@@ -384,13 +386,13 @@ export default async function AthleteDetailPage({
               Assigned Workouts
             </h2>
 
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-muted">
               All scheduled and completed training for this athlete.
             </p>
           </div>
 
           {athleteSessions.length === 0 ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-400">
+            <div className="rounded-2xl border border-line bg-surface p-6 text-muted">
               No training sessions have been assigned yet.
             </div>
           ) : (
@@ -401,20 +403,20 @@ export default async function AthleteDetailPage({
                 return (
                   <div
                     key={session.id}
-                    className="rounded-2xl border border-slate-800 bg-slate-900 p-6"
+                    className="rounded-2xl border border-line bg-surface p-6"
                   >
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                       <div>
                         <div className="flex flex-wrap items-center gap-3">
-                          <p className="text-sm font-semibold text-emerald-400">
+                          <p className="text-sm font-semibold text-emphasis">
                             {formatDate(session.scheduled_date)}
                           </p>
 
                           <span
                             className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
                               session.status === "completed"
-                                ? "bg-emerald-500/10 text-emerald-400"
-                                : "bg-slate-800 text-slate-300"
+                                ? "bg-subtle text-emphasis"
+                                : "bg-subtle text-secondary"
                             }`}
                           >
                             {session.status.replace("_", " ")}
@@ -425,7 +427,7 @@ export default async function AthleteDetailPage({
                           {workout?.name ?? "Assigned workout"}
                         </h3>
                         {session.status === "completed" && (
-                          <p className="mt-2 text-sm text-slate-400">
+                          <p className="mt-2 text-sm text-muted">
                             {session.exerciseAdherence.available
                               ? `Exercise adherence: ${session.exerciseAdherence.completedBlocks} of ${session.exerciseAdherence.prescribedBlocks} prescribed work blocks completed (${Math.round(session.exerciseAdherence.percentage)}%)`
                               : "Exercise adherence: N/A"}
@@ -435,7 +437,7 @@ export default async function AthleteDetailPage({
 
                       <Link
                         href={`/training/${session.id}`}
-                        className="rounded-lg border border-slate-700 px-5 py-3 text-center text-sm font-semibold text-slate-200 transition hover:bg-slate-800"
+                        className="rounded-lg border border-control px-5 py-3 text-center text-sm font-semibold text-secondary transition hover:bg-subtle"
                       >
                         View workout
                       </Link>

@@ -1,3 +1,4 @@
+import { BrandMasthead } from "@/components/brand-logo";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -107,17 +108,17 @@ export default async function TeamGroupPage({
     .filter((athlete) => athlete.status === "active");
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-10 text-white">
-      <div className="mx-auto max-w-5xl">
+    <main className="min-h-screen bg-background px-6 py-10 text-foreground">
+      <div className="mx-auto max-w-5xl"><BrandMasthead />
         <Link
           href={`/teams/${teamId}/groups`}
-          className="text-sm font-medium text-emerald-400 hover:text-emerald-300"
+          className="text-sm font-medium text-emphasis hover:text-emphasis"
         >
           ← Back to Groups
         </Link>
 
         <header className="mt-8">
-          <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
+          <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">
             {group.category ?? "custom"}
           </p>
 
@@ -126,12 +127,12 @@ export default async function TeamGroupPage({
           </h1>
 
           {group.description && (
-            <p className="mt-3 text-slate-400">
+            <p className="mt-3 text-muted">
               {group.description}
             </p>
           )}
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-muted">
             {team.name}
           </p>
         </header>
@@ -143,12 +144,12 @@ export default async function TeamGroupPage({
                 Athletes
               </h2>
 
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-muted">
                 Manage which athletes belong to this group.
               </p>
             </div>
 
-            <div className="rounded-full bg-slate-800 px-4 py-2 text-sm text-slate-300">
+            <div className="rounded-full bg-subtle px-4 py-2 text-sm text-secondary">
               {groupMemberIds.size}{" "}
               {groupMemberIds.size === 1
                 ? "athlete"
@@ -157,12 +158,12 @@ export default async function TeamGroupPage({
           </div>
 
           {athleteRows.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 p-10 text-center">
+            <div className="rounded-2xl border border-dashed border-control bg-surface p-10 text-center">
               <p className="font-semibold">
                 No athletes on this team
               </p>
 
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-muted">
                 Add athletes to the team roster before managing group membership.
               </p>
             </div>
@@ -174,14 +175,14 @@ export default async function TeamGroupPage({
                 return (
                   <div
                     key={athlete.athlete_id}
-                    className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
                       <p className="font-semibold">
                         {athlete.display_name}
                       </p>
 
-                      <p className="mt-1 text-sm text-slate-400">
+                      <p className="mt-1 text-sm text-muted">
                         {isMember
                           ? "Currently in this group"
                           : "Not in this group"}
@@ -210,7 +211,7 @@ export default async function TeamGroupPage({
 
                         <button
                           type="submit"
-                          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/20"
+                          className="rounded-xl border border-danger bg-danger-surface px-4 py-2 text-sm font-semibold text-danger transition hover:bg-danger-surface"
                         >
                           Remove from group
                         </button>
@@ -237,7 +238,7 @@ export default async function TeamGroupPage({
 
                         <button
                           type="submit"
-                          className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+                          className="rounded-xl bg-action px-4 py-2 text-sm font-semibold text-on-action transition hover:bg-action-hover"
                         >
                           Add to group
                         </button>

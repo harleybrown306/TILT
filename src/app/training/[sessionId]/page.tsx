@@ -1,5 +1,7 @@
+import { BrandMasthead } from "@/components/brand-logo";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { navigationLoginPath } from "@/lib/auth-continuation";
 import { createClient } from "@/lib/supabase/server";
 import WorkoutPlayer from "@/components/workout/workout-player";
 import CompletedWorkoutDelivery from "@/components/workout/completed-workout-delivery";
@@ -78,7 +80,7 @@ export default async function TrainingSessionPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect(navigationLoginPath(`/training/${sessionId}`));
   }
 
   const { data: session, error: sessionError } = await supabase
@@ -91,7 +93,6 @@ export default async function TrainingSessionPage({
       workout_id,
       team_id,
       athlete_id,
-      athlete_user_id,
       athletes (
         display_name
       ),
@@ -132,14 +133,20 @@ export default async function TrainingSessionPage({
   const workout = getOne(session.workouts as Workout | Workout[] | null);
   const team = getOne(session.teams as Team | Team[] | null);
   const athlete = getOne(session.athletes as Athlete | Athlete[] | null);
+  const staffMembership = !canActForTraining && session.athlete_id
+    ? await supabase.from("team_memberships").select("role")
+      .eq("team_id", session.team_id).eq("user_id", user.id)
+      .in("role", ["coach", "assistant_coach"]).maybeSingle()
+    : null;
+  const teamAthleteHref = staffMembership?.data && !staffMembership.error
+    ? `/teams/${encodeURIComponent(session.team_id)}/athletes/${encodeURIComponent(session.athlete_id)}`
+    : null;
   const dashboardHref = session.athlete_id
     ? `/?athlete=${encodeURIComponent(session.athlete_id)}`
     : "/";
   const backHref = canActForTraining
     ? dashboardHref
-    : session.athlete_user_id
-      ? `/teams/${session.team_id}/athletes/${session.athlete_user_id}`
-      : dashboardHref;
+    : teamAthleteHref ?? dashboardHref;
 
   const { data: steps, error: stepsError } = await supabase
     .from("workout_exercises")
@@ -219,22 +226,22 @@ export default async function TrainingSessionPage({
     : null;
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-10 text-white">
-      <div className="mx-auto max-w-4xl">
+    <main className="min-h-screen bg-background px-6 py-10 text-foreground">
+      <div className="mx-auto max-w-4xl"><BrandMasthead />
         <Link
           href={backHref}
-          className="text-sm font-medium text-emerald-400 hover:text-emerald-300"
+          className="text-sm font-medium text-emphasis hover:text-emphasis"
         >
-          ← {canActForTraining ? "Back to dashboard" : session.athlete_user_id ? "Back to athlete history" : "Back to dashboard"}
+          ← {teamAthleteHref ? "Back to athlete history" : "Back to dashboard"}
         </Link>
 
-        <header className="mt-8 border-b border-slate-800 pb-8">
+        <header className="mt-8 border-b border-line pb-8">
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
+            <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">
               {selectedChallenge ? "Challenge Training" : "Assigned Training"}
             </p>
 
-            <span className="rounded-full bg-slate-800 px-3 py-1 text-xs font-medium capitalize text-slate-300">
+            <span className="rounded-full bg-subtle px-3 py-1 text-xs font-medium capitalize text-secondary">
               {session.status.replace("_", " ")}
             </span>
           </div>
@@ -243,19 +250,19 @@ export default async function TrainingSessionPage({
             {prescribed?.workoutName ?? "Assigned Workout"}
           </h1>
 
-          <p className="mt-3 text-slate-400">
+          <p className="mt-3 text-muted">
             {team?.name ?? "Your team"} ·{" "}
             {formatDate(session.scheduled_date)}
           </p>
 
           {athlete?.display_name && (
-            <p className="mt-2 text-sm font-medium text-slate-300">
+            <p className="mt-2 text-sm font-medium text-secondary">
               Training for {athlete.display_name}
             </p>
           )}
 
           {!selectedChallenge && workout?.description && (
-            <p className="mt-5 max-w-2xl text-slate-300">
+            <p className="mt-5 max-w-2xl text-secondary">
               {workout.description}
             </p>
           )}
@@ -271,22 +278,22 @@ export default async function TrainingSessionPage({
 
         <WorkoutPreview steps={workoutSteps} familiarExerciseIds={familiarExerciseIds} />
 
-        <div className="border-t border-slate-800 pt-8">
+        <div className="border-t border-line pt-8">
   {canActForTraining && session.athlete_id && isCompleted && !resultError && <CompletedWorkoutDelivery actorUserId={user.id} athleteId={session.athlete_id} sessionId={session.id} resultExists={Boolean(results?.length)} />}
   {isCompleted ? (
-    <div className="rounded-2xl border border-emerald-500/30 bg-slate-900 p-8">
-      <h2 className="text-2xl font-semibold text-emerald-400">Workout completed</h2>
-      <p className="mt-3 text-slate-300">This training session is complete.</p>
-      {!canActForTraining && <p className="mt-3 text-slate-400">Read-only workout view.</p>}
+    <div className="rounded-2xl border border-strong bg-surface p-8">
+      <h2 data-workout-completion-heading tabIndex={-1} className="text-2xl font-semibold text-emphasis outline-offset-4 focus-visible:outline-2 focus-visible:outline-emphasis">Workout completed</h2>
+      <p className="mt-3 text-secondary">This training session is complete.</p>
+      {!canActForTraining && <p className="mt-3 text-muted">Read-only workout view.</p>}
       {results?.[0]?.id && <WorkoutFeedback resultId={results[0].id} />}
     </div>
   ) : !canActForTraining ? (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8">
+    <div className="rounded-2xl border border-line bg-surface p-8">
       <h2 className="text-2xl font-semibold">Read-only workout view</h2>
-      <p className="mt-3 text-slate-300">Review the assigned exercise sequence above. Training actions are available only to an authorized athlete or guardian.</p>
+      <p className="mt-3 text-secondary">Review the assigned exercise sequence above. Training actions are available only to an authorized athlete or guardian.</p>
     </div>
   ) : resultError || !prescribed || !session.athlete_id ? (
-    <p className="text-slate-300">Unable to load the durable workout prescription. Please reload before starting.</p>
+    <p className="text-secondary">Unable to load the durable workout prescription. Please reload before starting.</p>
   ) : (
   <WorkoutPlayer
   workoutName={prescribed?.workoutName ?? "Assigned Workout"}

@@ -194,14 +194,14 @@ export async function loadTeamAttendance(teamId: string) {
  */
 export async function loadTeamAttentionAttendance(teamId: string) {
   const supabase = await createClient();
-  const [{ data: rawRows, error }, { data: team, error: teamError }] = await Promise.all([
-    supabase.rpc(
+  const [rawRows, { data: team, error: teamError }] = await Promise.all([
+    readAllRows<AttentionRow>((from, to) => supabase.rpc(
     "list_my_team_attention_sessions",
     { p_team_id: teamId },
-    ),
+    ).range(from, to)),
     supabase.from("teams").select("id,name").eq("id", teamId).single(),
   ]);
-  if (error || !rawRows || teamError || !team) throw new Error("Unable to load team attention analytics.");
+  if (!rawRows || teamError || !team) throw new Error("Unable to load team attention analytics.");
 
   const rows = rawRows as AttentionRow[];
   let asOfDate: string;

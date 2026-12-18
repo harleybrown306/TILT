@@ -28,19 +28,20 @@ export default function FamilyInvitationActionForm({ action, label, linkDescript
   return <form action={formAction} className="space-y-4" onSubmit={(event) => {
     if (confirmation && !window.confirm(confirmation)) event.preventDefault();
   }}>
-    {state.message && <p role={failed ? "alert" : "status"} className={failed ? "text-rose-300" : "text-emerald-400"}>{state.message}</p>}
+    {state.message && <p role={failed ? "alert" : "status"} className={failed ? "text-danger" : "text-emphasis"}>{state.message}</p>}
     {link ? <div className="space-y-3">
-      <p className="text-sm text-slate-300">{linkDescription ?? "Send this link to the parent or guardian. They&apos;ll choose which athlete is joining the team."}</p>
-      <label className="block text-sm text-slate-400">Family invitation link<input readOnly value={link} onFocus={(event) => event.target.select()} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" /></label>
-      <button type="button" className="rounded-lg border border-emerald-500 px-4 py-2 text-emerald-400" onClick={async () => {
+      <p className="text-sm text-secondary">{linkDescription ?? "Send this link privately to the parent or guardian. They&apos;ll choose which athlete is joining the team."}</p>
+      <label className="block text-sm text-muted">Family invitation link<input readOnly value={link} onFocus={(event) => event.target.select()} className="mt-2 w-full rounded-lg border border-control bg-background p-3 text-foreground" /></label>
+      <button type="button" className="rounded-lg border border-strong px-4 py-2 text-emphasis" onClick={async () => {
         try { await navigator.clipboard.writeText(link); setCopyMessage("Invitation link copied."); }
         catch { setCopyMessage("Copy is unavailable. Select the invitation link and copy it manually."); }
       }}>Copy invitation link</button>
-      {copyMessage && <p role="status" className="text-sm text-slate-400">{copyMessage}</p>}
-      {resetHref && <a href={resetHref} className="block text-emerald-400">{resetLabel ?? "Invite another family →"}</a>}
+      {copyMessage && <p role="status" className="text-sm text-muted">{copyMessage}</p>}
+      <p className="text-sm leading-6 text-muted">The recipient must sign in or create an account with the invited email. If the link reaches the wrong person, expires, or is replaced, create a new invitation before sharing it.</p>
+      {resetHref && <a href={resetHref} className="block text-emphasis">{resetLabel ?? "Invite another family →"}</a>}
     </div> : <fieldset disabled={disabled} className="space-y-4">
       {children}
-      <button type="submit" disabled={disabled} className="rounded-xl bg-emerald-500 px-4 py-2 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Creating…" : label}</button>
+      <button type="submit" disabled={disabled} className="rounded-xl bg-action px-4 py-2 font-semibold text-on-action disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Creating…" : label}</button>
     </fieldset>}
   </form>;
 }

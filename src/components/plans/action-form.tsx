@@ -18,11 +18,11 @@ export default function PlanActionForm({ action, children, label, confirmation, 
   return <form action={formAction} onSubmit={(event) => {
     if (confirmation && !window.confirm(confirmation)) event.preventDefault();
   }} className="space-y-4">
-    {state.message && <p role={failed ? "alert" : "status"} className={failed ? "text-rose-300" : "text-emerald-400"}>{state.message}</p>}
-    {state.recoveryUrl && <Link href={state.recoveryUrl} className="inline-block text-emerald-400">Review draft copy →</Link>}
+    {state.message && <p role={failed ? "alert" : "status"} className={failed ? "text-danger" : "text-emphasis"}>{state.message}</p>}
+    {state.recoveryUrl && <Link href={state.recoveryUrl} className="inline-block text-emphasis">Review draft copy →</Link>}
     <fieldset disabled={blocked} className="space-y-4">
       {children}
-      <button type="submit" disabled={blocked} className="rounded-xl bg-emerald-500 px-5 py-3 font-semibold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={blocked} className="rounded-xl bg-action px-5 py-3 font-semibold text-on-action hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50">
         {pending ? "Saving…" : label}
       </button>
     </fieldset>

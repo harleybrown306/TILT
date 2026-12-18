@@ -11,3 +11,21 @@ export function authPath(pathname: "/login" | "/signup" | "/forgot-password", ne
   const destination = safeAuthContinuation(next);
   return destination === "/" ? pathname : `${pathname}?next=${encodeURIComponent(destination)}`;
 }
+
+// Password-login navigation only. Callback/recovery continuations above retain
+// their existing, narrower contract. Every destination still authorizes itself.
+const navigationUuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+const navigationPattern = new RegExp(`^(?:/programs(?:/${navigationUuid}(?:/settings)?)?|/teams/${navigationUuid}(?:/(?:roster|assign|schedule|adherence|analytics|groups|plans)|/(?:athletes|groups|plans)/${navigationUuid})?|/training/${navigationUuid}|/training-resume(?:\\?athlete=${navigationUuid})?|/\\?athlete=${navigationUuid})$`);
+
+export function safeNavigationDestination(value: string | null | undefined): string | null {
+  return value === "/" || (typeof value === "string" && navigationPattern.test(value)) ? value! : null;
+}
+
+export function safeLoginDestination(value: string | null | undefined) {
+  return safeNavigationDestination(value) ?? safeAuthContinuation(value);
+}
+
+export function navigationLoginPath(value: string) {
+  const destination = safeNavigationDestination(value) ?? "/";
+  return destination === "/" ? "/login" : `/login?next=${encodeURIComponent(destination)}`;
+}

@@ -9,13 +9,13 @@ export default async function NewPlanPage({ params }: { params: Promise<{ teamId
   const { teamId } = await params;
   try { await requirePlanCoach(teamId); } catch { redirect("/"); }
   return <>
-    <Link href={`/teams/${teamId}/plans`} className="text-sm text-emerald-400">← Back to Training Plans</Link>
+    <Link href={`/teams/${teamId}/plans`} className="text-sm text-emphasis">← Back to Training Plans</Link>
     <h1 className="my-6 text-4xl font-bold">Create Training Plan</h1>
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+    <div className="rounded-2xl border border-line bg-surface p-6">
       <PlanActionForm action={createPlan.bind(null, teamId)} label="Create draft plan">
         <label className="block font-medium">Plan name<input name="name" required className={`${planInputClass} mt-2`} /></label>
         <label className="block font-medium">Description (optional)<textarea name="description" rows={3} className={`${planInputClass} mt-2`} /></label>
-        <p className="text-sm text-slate-400">The plan starts as a private draft in My Plans. Reuse it across any team where you coach. Add workouts, then activate it before assigning training.</p>
+        <p className="text-sm text-muted">The plan starts as a private draft in My Plans. Reuse it across any team where you coach. Add workouts, then activate it before assigning training.</p>
       </PlanActionForm>
     </div>
   </>;

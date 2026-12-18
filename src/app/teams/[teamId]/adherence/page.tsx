@@ -1,3 +1,4 @@
+import { BrandMasthead } from "@/components/brand-logo";
 import Link from "next/link";
 import { loadTeamAttentionAttendance } from "@/lib/team-attendance-server";
 import { attendanceSummary } from "@/lib/team-attendance";
@@ -9,8 +10,8 @@ type Props = {
 
 function Metric({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-      <p className="text-sm text-slate-400">{label}</p>
+    <div className="rounded-2xl border border-line bg-surface p-5">
+      <p className="text-sm text-muted">{label}</p>
       <p className="mt-2 text-3xl font-bold">{value}</p>
     </div>
   );
@@ -25,17 +26,17 @@ export default async function Page({ params, searchParams }: Props) {
   const summary = attendanceSummary(sessions, today, days);
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-10 text-white">
-      <div className="mx-auto max-w-6xl">
-        <Link href={`/teams/${teamId}`} className="text-sm text-emerald-400">
+    <main className="min-h-screen bg-background px-6 py-10 text-foreground">
+      <div className="mx-auto max-w-6xl"><BrandMasthead />
+        <Link href={`/teams/${teamId}`} className="text-sm text-emphasis">
           ← Back to {team.name}
         </Link>
         <header className="my-8">
-          <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
+          <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">
             Attendance Adherence
           </p>
           <h1 className="mt-2 text-4xl font-bold">{team.name}</h1>
-          <p className="mt-3 text-slate-400">
+          <p className="mt-3 text-muted">
             Scheduled-session completion only. This does not measure training quality or effort.
           </p>
         </header>
@@ -43,13 +44,13 @@ export default async function Page({ params, searchParams }: Props) {
         <nav className="mb-6 flex gap-2">
           <Link
             href="?window=7"
-            className={`rounded-lg px-4 py-2 ${days === 7 ? "bg-emerald-500 text-slate-950" : "bg-slate-800"}`}
+            className={`rounded-lg px-4 py-2 ${days === 7 ? "bg-action text-on-action" : "bg-subtle"}`}
           >
             Last 7 days
           </Link>
           <Link
             href="?window=30"
-            className={`rounded-lg px-4 py-2 ${days === 30 ? "bg-emerald-500 text-slate-950" : "bg-slate-800"}`}
+            className={`rounded-lg px-4 py-2 ${days === 30 ? "bg-action text-on-action" : "bg-subtle"}`}
           >
             Last 30 days
           </Link>
@@ -76,9 +77,9 @@ export default async function Page({ params, searchParams }: Props) {
                 <Link
                   key={athlete.id}
                   href={`/teams/${teamId}/athletes/${athlete.id}`}
-                  className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 hover:border-emerald-500 sm:grid-cols-5"
+                  className="grid gap-3 rounded-2xl border border-line bg-surface p-5 hover:border-strong sm:grid-cols-5"
                 >
-                  <strong className="text-emerald-400">{athlete.name}</strong>
+                  <strong className="text-emphasis">{athlete.name}</strong>
                   <span>Expected {athleteSummary.expected}</span>
                   <span>Completed {athleteSummary.completed}</span>
                   <span>Missed {athleteSummary.missed}</span>

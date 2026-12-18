@@ -15,10 +15,15 @@ export async function requirePlanCoach(teamId: string) {
   if (membershipError || !membership || !["coach", "assistant_coach"].includes(membership.role)) {
     throw new Error("You do not have coaching permission for this team context.");
   }
-  return { supabase, user };
+  // Keep the exact staff role available to presentation callers. This is not a
+  // new authorization grant: the route remains limited to the same two roles
+  // and mutations must still pass their database policy checks.
+  return { supabase, user, role: membership.role as "coach" | "assistant_coach" };
 }
 
-export type PlanContext = Awaited<ReturnType<typeof requirePlanCoach>>;
+// Plan readers also accept an independently authorized administrator context.
+// Staff role is presentation metadata, not a requirement of these readers.
+export type PlanContext = Pick<Awaited<ReturnType<typeof requirePlanCoach>>, "supabase" | "user">;
 export async function requireReadablePlan(context: PlanContext, planId: string): Promise<Plan> {
   if (!isUuid(planId)) throw new Error("Invalid training plan.");
   const { data, error } = await context.supabase.from("training_plans")

@@ -109,9 +109,16 @@ export function changeAttempt(original: Checkpoint, command: Command, time: numb
       const pause = Math.max(0, now - cp.pausedAt); cp.phasePauseMs += pause; cp.totalPauseMs += pause; cp.pausedAt = null;
       emit(cp, "timer_resumed", now, events, uuid);
     } else if (command === "skip" && expired.length === 0) {
+      // Skip ends the pause as it advances guidance, including at the end of
+      // the workout. Close that interval before recording the skip; paused
+      // time remains excluded from phase progress and counted exactly once.
+      if (cp.pausedAt !== null) {
+        const pause = Math.max(0, now - cp.pausedAt);
+        cp.phasePauseMs += pause; cp.totalPauseMs += pause; cp.pausedAt = null;
+        emit(cp, "timer_resumed", now, events, uuid);
+      }
       emit(cp, cp.phase === "work" ? "exercise_skipped" : "rest_skipped", now, events, uuid);
       if (cp.phase === "work") { cp.workProgressMs += phaseElapsed(cp, now); cp.skippedSteps++; }
-      if (cp.pausedAt !== null) cp.totalPauseMs += Math.max(0, now - cp.pausedAt);
       advance(cp, now); startEvent(cp, now, events, uuid);
     }
   }

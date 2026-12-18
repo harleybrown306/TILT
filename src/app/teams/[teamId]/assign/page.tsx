@@ -1,3 +1,4 @@
+import { BrandMasthead } from "@/components/brand-logo";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -106,19 +107,20 @@ export default async function AssignTrainingPage({
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-10 text-white">
-      <div className="mx-auto max-w-5xl">
-        <Link href={`/teams/${team.id}`} className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
+    <main className="min-h-screen bg-background px-6 py-10 text-foreground">
+      <div className="mx-auto max-w-5xl"><BrandMasthead />
+        <Link href={`/teams/${team.id}`} className="text-sm font-medium text-emphasis hover:text-emphasis">
           ← Back to team dashboard
         </Link>
         <header className="my-8">
-          <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">{team.name}</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">{team.name}</p>
           <h1 className="mt-2 text-4xl font-bold">Assign Training</h1>
-          <p className="mt-3 text-slate-400">Choose an active plan from your coach library and select groups or athletes on {team.name}.</p>
+          <p className="mt-3 text-muted">Choose an active plan from your coach library and select groups or athletes on {team.name}.</p>
         </header>
         {assignmentData ? <AssignmentForm teamId={team.id} {...assignmentData} /> : (
-          <div role="alert" className="rounded-2xl border border-rose-900 bg-slate-900 p-6 text-rose-300">
-            Unable to load training plans or recipients. Reload this page before assigning training.
+          <div role="alert" className="rounded-2xl border border-danger bg-surface p-6 text-danger">
+            <p>Unable to load training plans or recipients. Reload this page before assigning training.</p>
+            <Link href={`/teams/${team.id}/plans`} className="mt-4 inline-block font-semibold text-emphasis hover:text-emphasis">Review training plans →</Link>
           </div>
         )}
       </div>

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { focusWorkoutCompletion } from "@/lib/workout-focus";
 import { createClient } from "@/lib/supabase/client";
 import { finalizePersistedWorkoutAttempt } from "@/lib/workout-attempt-finalization";
 import { changeAttempt, recoveryNow } from "@/lib/workout-session-state";
@@ -7,6 +8,18 @@ import { flushEvents, mutateBundle, saveChange, storedCheckpoint } from "@/lib/w
 // Only mounted after the server confirms canonical completion. Recovers the narrow
 // result-committed/checkpoint-not-finalized window without inserting another result.
 export default function CompletedWorkoutDelivery({ actorUserId, athleteId, sessionId, resultExists }: { actorUserId: string; athleteId: string; sessionId: string; resultExists: boolean }) {
+  const focusAnchor = useRef<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    let frame = 0;
+    let cancelled = false;
+    const focus = () => {
+      if (cancelled) return;
+      const heading = focusAnchor.current?.parentElement?.querySelector<HTMLElement>("[data-workout-completion-heading]");
+      if (heading && !focusWorkoutCompletion(sessionId, heading)) frame = requestAnimationFrame(focus);
+    };
+    frame = requestAnimationFrame(focus);
+    return () => { cancelled = true; cancelAnimationFrame(frame); };
+  }, [sessionId]);
   useEffect(() => {
     const client = createClient();
     const verify = async () => { const { data: { user }, error } = await client.auth.getUser(); return error ? null : user?.id ?? null; };
@@ -32,5 +45,5 @@ export default function CompletedWorkoutDelivery({ actorUserId, athleteId, sessi
     void finish(); window.addEventListener("online", finish);
     return () => { window.removeEventListener("online", finish); clearInterval(periodic); };
   }, [actorUserId, athleteId, sessionId, resultExists]);
-  return null;
+  return <span ref={focusAnchor} hidden aria-hidden="true" />;
 }

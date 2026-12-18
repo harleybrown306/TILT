@@ -1,3 +1,4 @@
+import { BrandMasthead } from "@/components/brand-logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -22,17 +23,17 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
       else summary = data?.[0] ?? null;
     } catch { failed = true; }
   }
-  return <main className="min-h-screen bg-slate-950 px-6 py-10 text-white"><div className="mx-auto max-w-2xl">
-    <Link href="/" className="text-sm text-emerald-400">← Back to dashboard</Link>
+  return <main className="min-h-screen bg-background px-6 py-10 text-foreground"><div className="mx-auto max-w-2xl"><BrandMasthead />
+    <Link href="/" className="text-sm text-emphasis">← Back to dashboard</Link>
     <h1 className="my-8 text-4xl font-bold">Team Invitation</h1>
-    <section className="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-6">
-      {!summary ? <p role="alert" className="text-rose-300">{failed ? "Unable to load this invitation. Reload and try again." : "This invitation is invalid or unavailable."}</p> : <>
+    <section className="space-y-5 rounded-2xl border border-line bg-surface p-6">
+      {!summary ? <p role="alert" className="text-danger">{failed ? "Unable to load this invitation. Reload and try again." : "This invitation is invalid or unavailable."}</p> : <>
         <h2 className="text-2xl font-semibold">{summary.team_name}</h2>
-        <p className="capitalize text-emerald-400">{summary.invitation_role.replace("_", " ")} · {canAcceptInvitation(summary) ? "pending" : summary.invitation_status === "pending" ? "expired" : summary.invitation_status}</p>
-        <p className="text-slate-400">Expires {formatInvitationDate(summary.expires_at)}</p>
-        <p className="text-sm text-slate-400">Accept using the account associated with this invitation. Existing memberships on other teams will stay the same.</p>
-        {summary.invitation_role === "athlete" && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100">This legacy athlete invitation adds team membership only. It does not create a training profile; ask the coach for a family invitation to set up training.</p>}
-        {canAcceptInvitation(summary) ? <RosterActionForm action={acceptInvitation.bind(null, token)} label="Accept Invitation" /> : <p className="text-slate-400">This invitation cannot be accepted. If you already accepted it, open your dashboard. Otherwise, ask the coach for a new link.</p>}
+        <p className="capitalize text-emphasis">{summary.invitation_role.replace("_", " ")} · {canAcceptInvitation(summary) ? "pending" : summary.invitation_status === "pending" ? "expired" : summary.invitation_status}</p>
+        <p className="text-muted">Expires {formatInvitationDate(summary.expires_at)}</p>
+        <p className="text-sm text-muted">Accept using the account associated with this invitation. Existing memberships on other teams will stay the same.</p>
+        {summary.invitation_role === "athlete" && <p className="rounded-xl border border-warning bg-warning-surface p-4 text-sm text-warning">This legacy athlete invitation adds team membership only. It does not create a training profile; ask the coach for a family invitation to set up training.</p>}
+        {canAcceptInvitation(summary) ? <RosterActionForm action={acceptInvitation.bind(null, token)} label="Accept Invitation" /> : <p className="text-muted">This invitation cannot be accepted. If you already accepted it, open your dashboard. Otherwise, ask the coach for a new link.</p>}
       </>}
       {isInvitationToken(token) && <RosterActionForm action={switchInvitationAccount.bind(null, token)} label="Sign in with another account" />}
     </section>

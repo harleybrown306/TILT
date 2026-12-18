@@ -1,10 +1,18 @@
+import { humanMinutes } from "@/lib/content-discovery";
+import AthleteQuickMetrics from "@/components/dashboard/athlete-quick-metrics";
+import { athleteSidebar, AthleteIdentity, AccountControls } from "@/components/dashboard/athlete-workspace";
+import DashboardShell, { type SidebarItem } from "@/components/dashboard/dashboard-shell";
+import AthleteTrends from "@/components/dashboard/athlete-trends";
+import MyWorkouts from "@/components/dashboard/my-workouts";
+import { athleteWorkoutLists } from "@/lib/athlete-dashboard-layout";
+import { dashboardRange } from "@/lib/dashboard-window-metrics";
+import { readAllRows } from "@/lib/training-assignment";
+import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import SignOutButton from "@/components/sign-out-button";
+import CoachSetupGuidance from "@/components/coach-setup-guidance";
 import {
-  activityBuckets,
-  athleteDashboardMetrics,
-  displayMinutes,
   isCompleted,
   type AthleteDashboardSession,
 } from "@/lib/athlete-dashboard";
@@ -13,14 +21,16 @@ import {
   type AthleteAdherenceAttemptRow,
 } from "@/lib/athlete-exercise-adherence";
 import {
-  aggregateExerciseAdherence,
   calculateExerciseAdherence,
   type ExerciseAdherence,
 } from "@/lib/exercise-adherence";
-import { attendanceStatus, formatScheduledDate, localDate, shiftDate } from "@/lib/team-attendance";
+import { attendanceStatus, formatScheduledDate, localDate } from "@/lib/team-attendance";
 import { createClient } from "@/lib/supabase/server";
 import { loadMyFamilyAthleteContexts, resolveActiveAthleteContext } from "@/lib/my-athlete-contexts-server";
 import { createOperationalReference, logOperationalFailure } from "@/lib/operational-log";
+import type { CoachSetupTeam } from "@/lib/coach-setup";
+import { limitedBetaEnabled } from "@/lib/limited-beta";
+import { listNavigationPrograms } from "@/lib/program-navigation-server";
 
 type Team = { id: string; name: string };
 type Membership = {
@@ -92,12 +102,12 @@ function sessionStatus(session: AthleteDashboardSession, today: string) {
 function StatusPill({ status }: { status: string }) {
   const tone =
     status === "completed"
-      ? "bg-emerald-500/15 text-emerald-300"
+      ? "bg-subtle text-emphasis"
       : status === "pending"
-        ? "bg-amber-500/15 text-amber-300"
+        ? "bg-warning-surface text-warning"
         : status === "upcoming"
-          ? "bg-sky-500/15 text-sky-300"
-          : "bg-slate-800 text-slate-300";
+          ? "bg-subtle text-secondary"
+          : "bg-subtle text-secondary";
 
   return (
     <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${tone}`}>
@@ -117,28 +127,28 @@ function TrainingCard({
 }) {
   const status = sessionStatus(session, today);
   const prescribedMinutes =
-    session.prescribedWorkMs === null ? null : displayMinutes(session.prescribedWorkMs);
+    session.prescribedWorkMs === null ? null : humanMinutes(session.prescribedWorkMs / 60_000);
 
   return (
-    <div className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:flex-row sm:items-center">
+    <div className="flex flex-col justify-between gap-5 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center">
       <div>
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm font-semibold text-emerald-400">
+          <p className="text-sm font-semibold text-emphasis">
             {formatScheduledDate(session.scheduledDate)}
           </p>
           <StatusPill status={status} />
         </div>
         <h3 className="mt-3 text-xl font-semibold">{session.workoutName}</h3>
-        <p className="mt-1 text-sm text-slate-400">{session.teamName}</p>
+        <p className="mt-1 text-sm text-muted">{session.teamName}</p>
         {recent && session.performedVariant === "challenge" && (
-          <p className="mt-2 text-sm font-semibold text-emerald-300">Challenge</p>
+          <p className="mt-2 text-sm font-semibold text-emphasis">Challenge</p>
         )}
         {recent && (
           <>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-muted">
               {prescribedMinutes === null
                 ? "Prescribed minutes unavailable for this session."
-                : `${prescribedMinutes} prescribed work min`}
+                : `${prescribedMinutes} prescribed work`}
               {session.completedAt
                 ? ` · Completed ${new Intl.DateTimeFormat("en-US", {
                     timeZone: "America/Chicago",
@@ -149,7 +159,7 @@ function TrainingCard({
                   }).format(new Date(session.completedAt))}`
                 : ""}
             </p>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-muted">
               {session.exerciseAdherence.available
                 ? `Exercise adherence: ${session.exerciseAdherence.completedBlocks} of ${session.exerciseAdherence.prescribedBlocks} prescribed work blocks completed (${Math.round(session.exerciseAdherence.percentage)}%)`
                 : "Exercise adherence: N/A"}
@@ -161,8 +171,8 @@ function TrainingCard({
         href={`/training/${session.id}`}
         className={`rounded-lg px-5 py-3 text-center font-semibold transition ${
           isCompleted(session)
-            ? "border border-slate-700 text-slate-200 hover:bg-slate-800"
-            : "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+            ? "border border-control text-secondary hover:bg-subtle"
+            : "bg-action text-on-action hover:bg-action-hover"
         }`}
       >
         {isCompleted(session) ? "View workout" : "Start workout"}
@@ -171,25 +181,16 @@ function TrainingCard({
   );
 }
 
-function Metric({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
-  return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-      <p className="text-sm text-slate-400">{label}</p>
-      <p className="mt-2 text-3xl font-bold">{value}</p>
-      {detail && <p className="mt-2 text-xs text-slate-500">{detail}</p>}
-    </div>
-  );
-}
-
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ athlete?: string; access?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ athlete?: string; access?: string; range?: string }> }) {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
+  const limitedBeta = limitedBetaEnabled();
 
-  const { athlete: requestedAthleteId, access } = await searchParams;
+  const { athlete: requestedAthleteId, access, range: requestedRange } = await searchParams;
   const familyContexts = await loadMyFamilyAthleteContexts();
   const athleteResolution = resolveActiveAthleteContext(familyContexts, requestedAthleteId);
   const activeContext = athleteResolution.status === "selected" ? athleteResolution.context : null;
@@ -204,14 +205,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       .from("team_memberships")
       .select("id,role,team_id,teams(id,name)")
       .eq("user_id", user.id),
-    activeContext ? supabase
+    activeContext ? readAllRows<SessionRow>((from, to) => supabase
       .from("training_sessions")
       .select(
         "id,team_id,athlete_id,scheduled_date,status,teams(id,name),training_session_prescriptions(workout_name,prescribed_work_ms,prescribed_total_ms,schema_version,step_count),training_session_challenge_prescriptions(workout_name,prescribed_work_ms,prescribed_total_ms,schema_version,step_count),training_session_performed_variants(selected_variant),workout_results(id,training_session_id,athlete_id,completed_at),workout_session_attempts(workout_result_id,training_session_id,athlete_id,finalization_state,measurement_version,measurement_quality,prescribed_step_count,completed_work_blocks,skipped_work_blocks)"
       )
       .eq("athlete_id", activeContext.athleteId)
       .order("scheduled_date", { ascending: true })
-      .order("id", { ascending: true }) : Promise.resolve({ data: [], error: null }),
+      .order("id", { ascending: true }).range(from, to)).then(data => ({ data, error: null }), () => ({ data: null, error: { message: "Training history unavailable" } })) : Promise.resolve({ data: [], error: null }),
   ]);
 
   if (membershipError) {
@@ -233,6 +234,52 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const coachMemberships = teamMemberships.filter(
     (membership) => membership.role === "coach" || membership.role === "assistant_coach"
   );
+  const { programs, failed: programLinksFailed } = await listNavigationPrograms(supabase);
+  if (!membershipError && athleteResolution.status === "none" && !requestedAthleteId && coachMemberships.length === 0 && programs.length) {
+    redirect(programs.length === 1 ? `/programs/${programs[0].program_id}` : "/programs");
+  }
+  const loadPlanAvailability = async (kind: "coach" | "template") => {
+    try {
+      const query = supabase
+        .from("training_plans")
+        .select("id")
+        .eq("kind", kind)
+        .eq("status", "active")
+        .limit(1);
+      const { data, error } = kind === "coach"
+        ? await query.eq("visibility", "private").eq("owner_user_id", user.id)
+        : await query.eq("visibility", "public");
+      return error ? null : Boolean(data?.length);
+    } catch {
+      return null;
+    }
+  };
+  const [hasActivePlan, hasPublishedTemplate, rosterCounts] = coachMemberships.length
+    ? await Promise.all([
+        loadPlanAvailability("coach"),
+        loadPlanAvailability("template"),
+        Promise.all(coachMemberships.map(async (membership) => {
+          try {
+            const { data, error } = await supabase.rpc(
+              "list_my_team_rostered_athlete_identities",
+              { p_team_id: membership.team_id },
+            );
+            if (error || !Array.isArray(data)) return null;
+            return data.filter((athlete) => athlete && typeof athlete === "object" && (athlete as { status?: unknown }).status === "active").length;
+          } catch {
+            return null;
+          }
+        })),
+      ])
+    : [null, null, [] as Array<number | null>];
+  const coachSetupTeams: CoachSetupTeam[] = coachMemberships.map((membership, index) => ({
+    teamId: membership.team_id,
+    teamName: one(membership.teams)?.name ?? "Team",
+    role: membership.role as CoachSetupTeam["role"],
+    activeAthleteCount: rosterCounts[index] ?? null,
+    hasActivePlan,
+    hasPublishedTemplate,
+  }));
   const sessions: AthleteDashboardSessionWithAdherence[] = ((rows ?? []) as SessionRow[]).map((row) => {
     const team = one(row.teams);
     const assignedPrescription = one(row.training_session_prescriptions);
@@ -293,206 +340,144 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     };
   });
   const today = localDate(new Date());
-  const metrics = athleteDashboardMetrics(sessions, today);
+  const range = dashboardRange(requestedRange);
   const todayTraining = sessions.filter((session) => session.scheduledDate === today && !isCompleted(session));
-  const upcomingTraining = sessions.filter(
-    (session) => session.scheduledDate > today && !isCompleted(session)
-  );
-  const recentActivity = sessions
-    .filter((session) => isCompleted(session) && session.scheduledDate <= today)
-    .sort((first, second) => {
-      const firstDate = first.completedAt ?? first.scheduledDate;
-      const secondDate = second.completedAt ?? second.scheduledDate;
-      return secondDate.localeCompare(firstDate);
-    })
-    .slice(0, 5);
-  const chart = activityBuckets(sessions, today);
-  const weeklyExerciseAdherence = aggregateExerciseAdherence(
-    sessions
-      .filter(
-        (session) =>
-          isCompleted(session) &&
-          session.scheduledDate <= today &&
-          session.scheduledDate >= shiftDate(today, -6)
-      )
-      .map((session) => session.exerciseAdherenceInput)
-  );
-  const chartMax = Math.max(...chart.map((bucket) => bucket.workMs), 1);
+  const workoutLists = athleteWorkoutLists(sessions);
   const displayName = profile?.full_name || user.email || "TILT User";
+  const home = activeContext ? `/?athlete=${encodeURIComponent(activeContext.athleteId)}` : "/";
+  const sidebar: SidebarItem[] = activeContext ? athleteSidebar(activeContext.athleteId) : [{ label: "Dashboard", href: home, current: true }];
+  if (!activeContext) {
+    for (const membership of coachMemberships) sidebar.push({ label: one(membership.teams)?.name ?? "Team workspace", href: `/teams/${membership.team_id}` });
+    for (const program of programs) sidebar.push({ label: program.program_name, href: `/programs/${program.program_id}` });
+  }
+
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-10 text-white">
+    <DashboardShell items={sidebar} context={activeContext ? "Athlete workspace" : "Your workspace"} identity={activeContext ? <AthleteIdentity name={activeContext.displayName} /> : undefined} account={<AccountControls athleteId={activeContext?.athleteId} />}><main className="min-h-screen bg-background px-6 py-10 text-foreground">
       <div className="mx-auto max-w-6xl">
-        <header className="mb-10 flex items-start justify-between gap-6">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">TILT</p>
-            <h1 className="mt-2 text-4xl font-bold">Welcome, {displayName}</h1>
-            <p className="mt-3 text-slate-400">Your Time Interval Lacrosse Training dashboard.</p>
+        <header className="mb-8 flex flex-col gap-5 sm:mb-10 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+          <div className="min-w-0">
+            <BrandLogo />
+            <h1 className="mt-2 break-words text-3xl font-bold sm:text-4xl">Welcome, {displayName}</h1>
+            <p className="mt-3 text-muted">Your Time Interval Lacrosse Training dashboard.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/athletes/new" className="font-semibold text-emerald-400">Add athlete</Link>
+          <div className="flex shrink-0 flex-wrap items-center gap-4">
+            {!limitedBeta && <Link href="/athletes/new" className="font-semibold text-emphasis">Add athlete</Link>}
             {activeContext && (
-              <Link href={`/training-resume?athlete=${encodeURIComponent(activeContext.athleteId)}`} className="font-semibold text-emerald-400">Training Resume</Link>
+              <Link href={`/training-resume?athlete=${encodeURIComponent(activeContext.athleteId)}`} className="inline-flex min-h-11 items-center font-semibold text-emphasis">View Full History</Link>
             )}
-            {activeContext?.relationshipRole === "guardian" && activeContext.canManage && (
-              <Link href={`/athletes/${encodeURIComponent(activeContext.athleteId)}/guardians`} className="font-semibold text-emerald-400">Manage guardians</Link>
+            {!limitedBeta && activeContext?.relationshipRole === "guardian" && activeContext.canManage && (
+              <Link href={`/athletes/${encodeURIComponent(activeContext.athleteId)}/guardians`} className="font-semibold text-emphasis">Manage guardians</Link>
             )}
-            {activeContext?.canManage && (
-              <Link href={`/athletes/${encodeURIComponent(activeContext.athleteId)}/child-login`} className="font-semibold text-emerald-400">Manage child login</Link>
+            {!limitedBeta && activeContext?.canManage && (
+              <Link href={`/athletes/${encodeURIComponent(activeContext.athleteId)}/child-login`} className="font-semibold text-emphasis">Manage child login</Link>
             )}
-            {profile?.platform_role === "admin" && (
-              <Link href="/admin" className="font-semibold text-emerald-400">Admin</Link>
+            {!limitedBeta && profile?.platform_role === "admin" && (
+              <Link href="/admin" className="font-semibold text-emphasis">Admin</Link>
             )}
-            <SignOutButton />
+            {!activeContext && <SignOutButton />}
           </div>
         </header>
 
-        {access === "family-management-unavailable" && <p role="alert" className="mb-6 rounded-xl border border-slate-700 bg-slate-900 p-4 text-slate-200">You no longer have permission to manage that family access.</p>}
+        {access === "family-management-unavailable" && <p role="alert" className="mb-6 rounded-xl border border-control bg-surface p-4 text-secondary">You no longer have permission to manage that family access.</p>}
 
         {athleteResolution.status === "unauthorized_request" || athleteResolution.status === "ambiguous_context" ? (
-          <section className="mb-10 rounded-2xl border border-slate-800 bg-slate-900 p-6" aria-labelledby="athlete-context-error">
+          <section className="mb-10 rounded-2xl border border-line bg-surface p-6" aria-labelledby="athlete-context-error">
             <h2 id="athlete-context-error" className="text-2xl font-semibold">Training profile unavailable</h2>
-            <p className="mt-2 text-slate-400">This training profile cannot be used with this account context.</p>
-            <Link href="/" className="mt-4 inline-block font-semibold text-emerald-400 hover:text-emerald-300">Return to dashboard</Link>
+            <p className="mt-2 text-muted">This training profile cannot be used with this account context.</p>
+            <Link href="/" className="mt-4 inline-block font-semibold text-emphasis hover:text-emphasis">Return to dashboard</Link>
           </section>
         ) : athleteResolution.status === "none" ? (
-          <section className="mb-10 rounded-2xl border border-slate-800 bg-slate-900 p-6" aria-labelledby="no-athlete-context">
-            <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Training</p>
-            <h2 id="no-athlete-context" className="mt-2 text-2xl font-semibold">Training is not set up yet</h2>
-            <p className="mt-2 text-slate-400">Team membership by itself does not create training access. Add an athlete for your family, or ask a team manager for a family invitation.</p>
+          limitedBeta && coachMemberships.length > 0 ? null : <section className="mb-10 rounded-2xl border border-line bg-surface p-6" aria-labelledby="no-athlete-context">
+            <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">Training</p>
+            <h2 id="no-athlete-context" className="mt-2 text-2xl font-semibold">{limitedBeta ? "Your beta workspace" : "Training is not set up yet"}</h2>
+            <p className="mt-2 text-muted">{limitedBeta ? "Your account is active. If you expected a team or Program workspace here, contact the TILT beta owner to review your approved access." : "Team membership by itself does not create training access. Add an athlete for your family, or ask a team manager for a family invitation."}</p>
           </section>
         ) : activeContext && (
           <>
-            {access === "child-login-claimed" && activeContext.relationshipRole === "self" && <p role="status" className="mb-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-emerald-200">Child login is active. You now have self access to this training profile.</p>}
-            {access === "guardian-invitation-accepted" && activeContext.relationshipRole === "guardian" && <p role="status" className="mb-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-emerald-200">Guardian access is active. You can view this athlete&apos;s training as a guardian.</p>}
-            <section className="mb-8 rounded-2xl border border-slate-800 bg-slate-900 p-6" aria-labelledby="active-training-context">
-              <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Training context</p>
+            {access === "child-login-claimed" && activeContext.relationshipRole === "self" && <p role="status" className="mb-6 rounded-xl border border-strong bg-subtle p-4 text-emphasis">Child login is active. You now have self access to this training profile.</p>}
+            {access === "guardian-invitation-accepted" && activeContext.relationshipRole === "guardian" && <p role="status" className="mb-6 rounded-xl border border-strong bg-subtle p-4 text-emphasis">Guardian access is active. You can view this athlete&apos;s training as a guardian.</p>}
+            {!limitedBeta && <section className="mb-8 rounded-2xl border border-line bg-surface p-6" aria-labelledby="active-training-context">
+              <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">Training context</p>
               <h2 id="active-training-context" className="mt-2 text-2xl font-semibold">
                 {activeContext.relationshipRole === "self" ? "Your training" : `Viewing ${activeContext.displayName} as guardian`}
               </h2>
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-muted">
                 {activeContext.relationshipRole === "self"
                   ? "You are viewing your own training context."
                   : `You are viewing ${activeContext.displayName}'s training as their guardian.`}
               </p>
-            </section>
-            {familyContexts.length > 1 && <nav className="mb-8" aria-label="Training profile"><p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Choose training profile</p><p className="mt-1 text-sm text-slate-400">The selected profile is highlighted below.</p><div className="mt-3 flex flex-wrap gap-3">{familyContexts.map((context) => <Link key={context.athleteId} href={`/?athlete=${encodeURIComponent(context.athleteId)}`} aria-current={context.athleteId === activeContext.athleteId ? "page" : undefined} aria-label={`${context.displayName}: ${context.relationshipRole === "self" ? "your training" : "guardian view"}${context.athleteId === activeContext.athleteId ? ", selected" : ""}`} className={`rounded-lg px-4 py-2 text-sm font-semibold ${context.athleteId === activeContext.athleteId ? "bg-emerald-500 text-slate-950" : "border border-slate-700 text-slate-200 hover:bg-slate-800"}`}><span className="block">{context.displayName}</span><span className={`mt-1 block text-xs ${context.athleteId === activeContext.athleteId ? "text-slate-800" : "text-slate-400"}`}>{context.relationshipRole === "self" ? "Your training" : "Guardian view"}</span></Link>)}</div></nav>}
+            </section>}
+            {familyContexts.length > 1 && <nav className="mb-8" aria-label="Training profile"><p className="text-sm font-semibold uppercase tracking-widest text-emphasis">Choose training profile</p><p className="mt-1 text-sm text-muted">The selected profile is highlighted below.</p><div className="mt-3 flex flex-wrap gap-3">{familyContexts.map((context) => <Link key={context.athleteId} href={`/?athlete=${encodeURIComponent(context.athleteId)}`} aria-current={context.athleteId === activeContext.athleteId ? "page" : undefined} aria-label={`${context.displayName}: ${context.relationshipRole === "self" ? "your training" : "guardian view"}${context.athleteId === activeContext.athleteId ? ", selected" : ""}`} className={`rounded-lg px-4 py-2 text-sm font-semibold ${context.athleteId === activeContext.athleteId ? "bg-action text-on-action" : "border border-control text-secondary hover:bg-subtle"}`}><span className="block">{context.displayName}</span><span className={`mt-1 block text-xs ${context.athleteId === activeContext.athleteId ? "text-secondary" : "text-muted"}`}>{context.relationshipRole === "self" ? "Your training" : "Guardian view"}</span></Link>)}</div></nav>}
             <section id="athlete-training" className="mb-10">
-              <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Today</p>
-              <h2 className="mt-1 text-2xl font-semibold">{activeContext.relationshipRole === "self" ? "Your training today" : `${activeContext.displayName}'s training today`}</h2>
-              <p className="mt-1 text-sm text-slate-400">{activeContext.relationshipRole === "self" ? "What you need to complete today." : `Training scheduled for ${activeContext.displayName}.`}</p>
+              <p className="mb-3 text-sm text-muted">Daily Streak · Unavailable</p>
+              <h2 className="mt-1 text-2xl font-semibold">{activeContext.relationshipRole === "self" ? "Today's Training" : `${activeContext.displayName}'s Training Today`}</h2>
+              <p className="mt-1 text-sm text-muted">{activeContext.relationshipRole === "self" ? "What you need to complete today." : `Training scheduled for ${activeContext.displayName}.`}</p>
               <div className="mt-4 space-y-4">
-                {todayTraining.length ? todayTraining.map((session) => (
+                {sessionError ? <p role="status">Assigned training could not be loaded. Reload to try again.</p> : todayTraining.length ? todayTraining.map((session) => (
                   <TrainingCard key={session.id} session={session} today={today} />
                 )) : (
-                  <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+                  <div className="rounded-2xl border border-line bg-surface p-6">
                     <p className="font-medium">You&apos;re caught up for today.</p>
-                    <p className="mt-1 text-sm text-slate-400">No unfinished training is scheduled for today.</p>
+                    <p className="mt-1 text-sm text-muted">No unfinished training is scheduled for today.</p>
                   </div>
                 )}
               </div>
             </section>
 
-            <section className="mb-10">
-              <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Time summary</p>
-              <h2 className="mt-1 text-2xl font-semibold">{activeContext.relationshipRole === "self" ? "Your training time" : `${activeContext.displayName}'s training time`}</h2>
-              <p className="mt-1 text-sm text-slate-400">Minutes are completed prescribed work, not measured physical activity.</p>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-                <Metric label="Weekly Prescribed Minutes" value={displayMinutes(metrics.weeklyWorkMs)} detail="Rolling 7 local dates" />
-                <Metric label="Monthly Prescribed Minutes" value={displayMinutes(metrics.monthlyWorkMs)} detail="Current local calendar month" />
-                <Metric label="Completed Workouts" value={metrics.totalCompletedWorkouts} />
-                <Metric label="Training Days" value={metrics.trainingDays} detail="Distinct scheduled completion dates" />
-                <Metric label="Current Training Streak" value={`${metrics.currentStreak} days`} detail="Consecutive training days" />
-                <Metric
-                  label="Exercise Adherence"
-                  value={weeklyExerciseAdherence.available
-                    ? `${weeklyExerciseAdherence.completedBlocks} of ${weeklyExerciseAdherence.prescribedBlocks} blocks • ${Math.round(weeklyExerciseAdherence.percentage)}%`
-                    : "N/A"}
-                  detail={weeklyExerciseAdherence.available
-                    ? `${weeklyExerciseAdherence.eligibleSessionCount} eligible of ${weeklyExerciseAdherence.eligibleSessionCount + weeklyExerciseAdherence.unavailableSessionCount} completed workouts in 7 days`
-                    : "No eligible completed workouts in 7 days"}
-                />
-              </div>
-            </section>
+            <AthleteQuickMetrics sessions={sessions} today={today} unavailable={Boolean(sessionError)} />
 
-            <section className="mb-10">
-              <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Activity trend</p>
-              <h2 className="mt-1 text-2xl font-semibold">Last 7 days</h2>
-              <p className="mt-1 text-sm text-slate-400">Completed prescribed work minutes by scheduled date.</p>
-              <div className="mt-4 grid grid-cols-7 gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-5">
-                {chart.map((bucket) => {
-                  const minutes = displayMinutes(bucket.workMs);
-                  return (
-                    <div key={bucket.date} className="flex min-w-0 flex-col items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-300">{minutes}</span>
-                      <div className="flex h-28 w-full items-end rounded bg-slate-800 p-1">
-                        <div className="w-full rounded bg-emerald-500" style={{ height: `${Math.max(bucket.workMs ? 8 : 0, (bucket.workMs / chartMax) * 100)}%` }} />
-                      </div>
-                      <span className="text-center text-xs text-slate-500">{formatScheduledDate(bucket.date).split(",")[0]}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+            <AthleteTrends records={sessions.map(session => ({ id: session.id, scheduledDate: session.scheduledDate, cancelled: session.status === "cancelled", completed: Boolean(session.completedAt), prescribedWorkMs: session.prescribedWorkMs, exerciseAdherenceInput: session.exerciseAdherenceInput }))} today={today} range={range} athleteId={activeContext.athleteId} unavailable={Boolean(sessionError)} />
 
-            <section className="mb-10">
-              <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Schedule</p>
-              <h2 className="mt-1 text-2xl font-semibold">Upcoming Training</h2>
-              <div className="mt-4 space-y-4">
-                {upcomingTraining.length ? upcomingTraining.map((session) => (
-                  <TrainingCard key={session.id} session={session} today={today} />
-                )) : <p className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-400">No upcoming workouts are currently scheduled.</p>}
-              </div>
-            </section>
-
-            <section className="mb-10">
-              <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Progress</p>
-              <h2 className="mt-1 text-2xl font-semibold">Recent Activity</h2>
-              <div className="mt-4 space-y-4">
-                {recentActivity.length ? recentActivity.map((session) => (
-                  <TrainingCard key={session.id} session={session} today={today} recent />
-                )) : <p className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-400">Completed workouts will appear here.</p>}
-              </div>
-            </section>
+            <MyWorkouts key={activeContext.athleteId} unavailable={Boolean(sessionError)} upcoming={workoutLists.upcoming.map(session => <TrainingCard key={session.id} session={session} today={today} />)} completed={workoutLists.completed.map(session => <TrainingCard key={session.id} session={session} today={today} recent />)} historyHref={`/training-resume?athlete=${encodeURIComponent(activeContext.athleteId)}`} />
           </>
         )}
+
+        <CoachSetupGuidance
+          canCreateTeam={profile?.platform_role === "admin"}
+          limitedBeta={limitedBeta}
+          teams={coachSetupTeams}
+        />
+
+        {programLinksFailed ? <p role="status" className="mb-8 rounded-xl border border-control bg-surface p-4 text-secondary">Program links could not be loaded. Reload the page to try again.</p> : programs.length > 0 && <section className="mb-10"><h2 className="text-2xl font-semibold">Your Programs</h2><div className="mt-4 grid gap-4 sm:grid-cols-2">{programs.map(program=><Link key={program.program_id} href={`/programs/${program.program_id}`} className="rounded-2xl border border-line bg-surface p-6 hover:border-strong"><p className="text-sm text-emphasis">Program director</p><h3 className="mt-2 text-xl font-semibold">{program.program_name}</h3><p className="mt-3 text-sm text-muted">Open Program overview</p></Link>)}</div></section>}
 
         <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-semibold">Your teams</h2>
-              <p className="mt-1 text-sm text-slate-400">Your experience depends on your role within each team.</p>
+              <h2 className="text-2xl font-semibold">{activeContext ? "Your Teams" : "Your teams"}</h2>
+              <p className="mt-1 text-sm text-muted">Your experience depends on your role within each team.</p>
             </div>
-            {profile?.platform_role === "admin" && <Link href="/teams/new" className="rounded-xl bg-emerald-500 px-5 py-3 font-semibold text-slate-950 hover:bg-emerald-400">Create Team</Link>}
+            {!limitedBeta && profile?.platform_role === "admin" && <Link href="/teams/new" className="rounded-xl bg-action px-5 py-3 font-semibold text-on-action hover:bg-action-hover">Create Team</Link>}
           </div>
           {teamMemberships.length === 0 ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-400">You are not currently a member of a team.</div>
+            <div className="rounded-2xl border border-line bg-surface p-6 text-muted">You are not currently a member of a team.</div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {teamMemberships.map((membership) => {
                 const team = one(membership.teams);
                 const teamCard = <>
-                  <p className="text-sm font-semibold uppercase tracking-wide text-emerald-400">{membership.role.replace("_", " ")}</p>
+                  <p className="text-sm font-semibold uppercase tracking-wide text-emphasis">{membership.role.replace("_", " ")}</p>
                   <h3 className="mt-2 text-xl font-semibold">{team?.name ?? "Unnamed team"}</h3>
                 </>;
                 if (membership.role === "athlete" && !activeContext) return (
-                  <article key={membership.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+                  <article key={membership.id} className="rounded-2xl border border-line bg-surface p-6">
                     {teamCard}
-                    <p className="mt-3 text-sm text-slate-400">Team membership is active. Training will appear after a family invitation or another supported athlete setup.</p>
+                    <p className="mt-3 text-sm text-muted">{limitedBeta ? "Contact the TILT beta owner to review your approved training access." : "Team membership is active. Training will appear after a family invitation or another supported athlete setup."}</p>
                   </article>
                 );
                 return (
-                  <Link key={membership.id} href={membership.role === "athlete" ? "/#athlete-training" : `/teams/${membership.team_id}`} className="block rounded-2xl border border-slate-800 bg-slate-900 p-6 transition hover:border-emerald-500 hover:bg-slate-800">
+                  <Link key={membership.id} href={membership.role === "athlete" ? home + "#athlete-training" : `/teams/${membership.team_id}`} className="block rounded-2xl border border-line bg-surface p-6 transition hover:border-strong hover:bg-subtle">
                     {teamCard}
-                    <p className="mt-3 text-sm text-slate-400">{membership.role === "athlete" ? "Open current training context" : "Open team management dashboard"}</p>
+                    {membership.role === "athlete" && <p className="mt-3 text-sm text-muted">Weekly team training volume is unavailable. Teammate activity is private.</p>}
+                    <p className="mt-3 text-sm text-muted">{membership.role === "athlete" ? "Open current training context" : "Open team management dashboard"}</p>
                   </Link>
                 );
               })}
             </div>
           )}
-          {coachMemberships.length === 0 && !activeContext && <p className="mt-4 text-sm text-slate-500">Join a team through a closed-beta invitation to get started.</p>}
+          {coachMemberships.length === 0 && !activeContext && !limitedBeta && <p className="mt-4 text-sm text-muted">Join a team through a closed-beta invitation to get started.</p>}
         </section>
       </div>
-    </main>
+    </main></DashboardShell>
   );
 }

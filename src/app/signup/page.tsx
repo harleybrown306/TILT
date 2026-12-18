@@ -1,4 +1,5 @@
 "use client";
+import { BrandLogo } from "@/components/brand-logo";
 
 import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -6,7 +7,7 @@ import { authPath, safeAuthContinuation } from "@/lib/auth-continuation";
 import { canonicalAuthCallbackUrl, createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
-  return <Suspense fallback={<main className="min-h-screen bg-slate-950" />}><SignupForm /></Suspense>;
+  return <Suspense fallback={<main className="min-h-screen bg-background" />}><SignupForm /></Suspense>;
 }
 
 function SignupForm() {
@@ -54,19 +55,19 @@ function SignupForm() {
     router.refresh();
   }
 
-  return <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6"><div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
-    <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">TILT</p>
-    <h1 className="mt-2 text-3xl font-bold text-white">Create your account</h1>
-    {confirmationNeeded ? <div className="mt-5 space-y-4 text-sm text-slate-300"><p>Check your email to confirm your account.</p><p>After confirming, you can continue to TILT from the email link.</p><a className="text-emerald-400 hover:text-emerald-300" href={authPath("/login", next)}>Back to sign in</a></div> : <>
-      <p className="mt-2 text-sm text-slate-400">Your team access is determined by your team memberships.</p>
+  return <main className="flex min-h-screen items-center justify-center bg-background px-6"><div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 shadow-xl">
+    <BrandLogo />
+    <h1 className="mt-2 text-3xl font-bold text-foreground">Create your account</h1>
+    {confirmationNeeded ? <div className="mt-5 space-y-4 text-sm text-secondary"><p>Check your email to confirm your account.</p><p>After confirming, you can continue to TILT from the email link.</p><a className="text-emphasis hover:text-emphasis" href={authPath("/login", next)}>Back to sign in</a></div> : <>
+      <p className="mt-2 text-sm text-muted">Your team access is determined by your team memberships.</p>
       <form onSubmit={handleSignup} className="mt-6 space-y-5">
-        <label className="block text-sm font-medium text-slate-200">Full name<input className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-emerald-500" value={fullName} onChange={(event) => setFullName(event.target.value)} required autoComplete="name" /></label>
-        <label className="block text-sm font-medium text-slate-200">Email<input className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-emerald-500" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>
-        <label className="block text-sm font-medium text-slate-200">Password<input className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-emerald-500" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="new-password" /></label>
-        {error && <p role="alert" className="rounded-lg border border-red-900 bg-red-950/50 p-3 text-sm text-red-300">{error}</p>}
-        <button type="submit" disabled={loading} className="w-full rounded-lg bg-emerald-500 px-4 py-3 font-semibold text-slate-950 disabled:opacity-60">{loading ? "Creating account..." : "Create account"}</button>
+        <label className="block text-sm font-medium text-secondary">Full name<input className="mt-2 w-full rounded-lg border border-control bg-background px-4 py-3 text-foreground outline-none focus:border-strong" value={fullName} onChange={(event) => setFullName(event.target.value)} required autoComplete="name" /></label>
+        <label className="block text-sm font-medium text-secondary">Email<input className="mt-2 w-full rounded-lg border border-control bg-background px-4 py-3 text-foreground outline-none focus:border-strong" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>
+        <label className="block text-sm font-medium text-secondary">Password<input className="mt-2 w-full rounded-lg border border-control bg-background px-4 py-3 text-foreground outline-none focus:border-strong" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="new-password" /></label>
+        {error && <p role="alert" className="rounded-lg border border-danger bg-danger-surface p-3 text-sm text-danger">{error}</p>}
+        <button type="submit" disabled={loading} className="w-full rounded-lg bg-action px-4 py-3 font-semibold text-on-action disabled:opacity-60">{loading ? "Creating account..." : "Create account"}</button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-400">Already have an account? <a className="font-medium text-emerald-400 hover:text-emerald-300" href={authPath("/login", next)}>Sign in</a></p>
+      <p className="mt-6 text-center text-sm text-muted">Already have an account? <a className="font-medium text-emphasis hover:text-emphasis" href={authPath("/login", next)}>Sign in</a></p>
     </>}
   </div></main>;
 }

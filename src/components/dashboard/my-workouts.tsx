@@ -1,0 +1,9 @@
+"use client";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+export default function MyWorkouts({ upcoming, completed, historyHref, unavailable }: { upcoming: ReactNode[]; completed: ReactNode[]; historyHref: string; unavailable: boolean }) {
+  const [view,setView] = useState<"upcoming" | "completed">("upcoming");
+  const [all,setAll] = useState(false);
+  const rows = view === "upcoming" ? upcoming : completed;
+  return <section className="mb-10" aria-labelledby="my-workouts-title"><h2 id="my-workouts-title" className="text-2xl font-semibold">My Workouts</h2><div className="my-4 flex gap-3" role="group" aria-label="Workout list">{(["upcoming","completed"] as const).map(value => <button key={value} type="button" aria-pressed={view === value} className={`min-h-11 rounded-xl border border-control px-5 py-3 font-semibold ${view===value ? "bg-action text-on-action" : "bg-surface text-foreground"}`} onClick={()=>{setView(value);setAll(false);}}>{value === "upcoming" ? "Upcoming" : "Completed"}</button>)}</div><p className="mb-4 text-sm text-muted">{view === "upcoming" ? "Assigned training, including overdue and today's unfinished workouts. Oldest assignments appear first." : "Saved workout results, newest first."}</p><div className="space-y-4">{unavailable ? <p role="status">Workouts could not be loaded. Reload to try again.</p> : rows.length ? (all ? rows : rows.slice(0,5)) : <p className="dashboard-empty">{view === "upcoming" ? "No upcoming or overdue training." : "No saved workouts yet."}</p>}</div><div className="mt-4 flex flex-wrap gap-5">{!unavailable && view === "upcoming" && rows.length>5 && !all && <button type="button" className="min-h-11 font-semibold underline" onClick={()=>setAll(true)}>View All Upcoming</button>}<Link className="inline-flex min-h-11 items-center font-semibold underline" href={historyHref}>View Full History</Link></div></section>;
+}

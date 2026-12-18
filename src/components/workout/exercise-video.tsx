@@ -10,11 +10,11 @@ export default function ExerciseVideo({ url }: { url: string | null }) {
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => { if (video.current) { video.current.muted = true; void video.current.play().catch(() => setPaused(true)); } }, [url]);
   if (!url) return null;
-  if (unavailable) return <p role="status" className="mt-4 text-sm text-slate-400">Demo unavailable</p>;
+  if (unavailable) return <p role="status" className="mt-4 text-sm text-muted">Demo unavailable</p>;
   return <div className="mx-auto mt-6 max-w-xl">
     <video ref={video} src={url} autoPlay muted loop playsInline preload="metadata"
       className="w-full rounded-xl" onError={() => setUnavailable(true)} />
-    <button type="button" className="mt-2 text-sm text-slate-400" onClick={() => {
+    <button type="button" className="mt-2 text-sm text-muted" onClick={() => {
       if (!video.current) return;
       if (paused) void video.current.play().then(() => setPaused(false)).catch(() => {});
       else { video.current.pause(); setPaused(true); }

@@ -14,14 +14,15 @@ const tones: Record<WorkoutAudioCueKind, { frequency: number; duration: number }
 
 export function useWorkoutAudio() {
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [audioAvailability, setAudioAvailability] = useState<"unknown" | "available" | "unavailable">("unknown");
+  const [audioAvailability, setAudioAvailability] = useState<"unknown" | "enabling" | "available" | "unavailable">("unknown");
   const enabled = useRef(false);
   const context = useRef<AudioContext | null>(null);
   const emitted = useRef(new Set<string>());
   const mounted = useRef(true);
   const unlockGeneration = useRef(0);
+  const contextListener = useRef<{ audio: AudioContext; listener: () => void } | null>(null);
 
-  const setAvailability = useCallback((generation: number, value: "available" | "unavailable") => {
+  const setAvailability = useCallback((generation: number, value: "enabling" | "available" | "unavailable") => {
     if (mounted.current && unlockGeneration.current === generation) setAudioAvailability(value);
   }, []);
 
@@ -38,10 +39,26 @@ export function useWorkoutAudio() {
     try {
       const AudioContextConstructor = window.AudioContext ?? (window as AudioWindow).webkitAudioContext;
       if (!AudioContextConstructor) { setAvailability(generation, "unavailable"); return; }
-      if (!context.current || context.current.state === "closed") context.current = new AudioContextConstructor();
+      if (!context.current || context.current.state === "closed") {
+        const previous = contextListener.current;
+        if (previous && previous.audio.onstatechange === previous.listener) previous.audio.onstatechange = null;
+        const audio = new AudioContextConstructor();
+        context.current = audio;
+        const listener = () => {
+          if (!mounted.current || !enabled.current || context.current !== audio) return;
+          // An interruption invalidates any outstanding resume result. State
+          // observations never unlock audio or replay already claimed cues.
+          ++unlockGeneration.current;
+          setAudioAvailability(audio.state === "running" ? "available" : "unavailable");
+          if (audio.state !== "running") cancelSpeech();
+        };
+        contextListener.current = { audio, listener };
+        audio.onstatechange = listener;
+      }
       const audio = context.current;
       if (audio.state === "running") { setAvailability(generation, "available"); return; }
       if (audio.state !== "suspended") { setAvailability(generation, "unavailable"); return; }
+      setAvailability(generation, "enabling");
       void audio.resume().then(() => {
         if (audio.state === "running") setAvailability(generation, "available");
         else setAvailability(generation, "unavailable");
@@ -50,18 +67,22 @@ export function useWorkoutAudio() {
       // Audio is optional; browser capability errors must not affect training.
       setAvailability(generation, "unavailable");
     }
-  }, [setAvailability]);
+  }, [setAvailability, cancelSpeech]);
 
   const setEnabled = useCallback((value: boolean) => {
     enabled.current = value;
     setSoundEnabled(value);
-    if (!value) { ++unlockGeneration.current; cancelSpeech(); }
+    if (!value) { ++unlockGeneration.current; setAudioAvailability("unavailable"); cancelSpeech(); }
     if (value) unlock();
   }, [unlock, cancelSpeech]);
 
   const play = useCallback((kind: WorkoutAudioCueKind) => {
     const audio = context.current;
-    if (!enabled.current || !audio || audio.state !== "running") return;
+    if (!enabled.current || !audio) return;
+    if (audio.state !== "running") {
+      setAvailability(unlockGeneration.current, "unavailable");
+      return;
+    }
     try {
       const tone = tones[kind];
       const oscillator = audio.createOscillator();
@@ -77,7 +98,7 @@ export function useWorkoutAudio() {
     } catch {
       // A failed optional cue is intentionally silent.
     }
-  }, []);
+  }, [setAvailability]);
 
   const speak = useCallback((prompt: WorkoutVoicePrompt) => {
     if (!enabled.current) return;
@@ -109,12 +130,20 @@ export function useWorkoutAudio() {
     for (const prompt of claimWorkoutVoicePrompts(voicePrompts, emitted.current)) speak(prompt);
   }, [play, speak, cancelSpeech]);
 
-  useEffect(() => () => {
-    mounted.current = false;
-    cancelSpeech();
-    const audio = context.current;
-    context.current = null;
-    if (audio && audio.state !== "closed") void audio.close().catch(() => {});
+  useEffect(() => {
+    mounted.current = true;
+    const generation = unlockGeneration;
+    return () => {
+      mounted.current = false;
+      ++generation.current;
+      cancelSpeech();
+      const audio = context.current;
+      context.current = null;
+      const owned = contextListener.current;
+      if (owned && owned.audio.onstatechange === owned.listener) owned.audio.onstatechange = null;
+      contextListener.current = null;
+      if (audio && audio.state !== "closed") void audio.close().catch(() => {});
+    };
   }, [cancelSpeech]);
 
   return { soundEnabled, audioAvailability, unlock, setEnabled, handleTransition };

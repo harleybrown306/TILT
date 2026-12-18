@@ -1,3 +1,4 @@
+import { BrandMasthead } from "@/components/brand-logo";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -98,18 +99,18 @@ export default async function TeamGroupsPage({
   ).length;
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-10 text-white">
-      <div className="mx-auto max-w-6xl">
+    <main className="min-h-screen bg-background px-6 py-10 text-foreground">
+      <div className="mx-auto max-w-6xl"><BrandMasthead />
         <Link
           href={`/teams/${teamId}`}
-          className="text-sm font-medium text-emerald-400 hover:text-emerald-300"
+          className="text-sm font-medium text-emphasis hover:text-emphasis"
         >
           ← Back to {team.name}
         </Link>
 
         <header className="mt-8 mb-10 grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-start">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
+            <p className="text-sm font-semibold uppercase tracking-widest text-emphasis">
               Team Groups
             </p>
 
@@ -117,14 +118,14 @@ export default async function TeamGroupsPage({
               {team.name}
             </h1>
 
-            <p className="mt-3 max-w-xl text-slate-400">
+            <p className="mt-3 max-w-xl text-muted">
               Organize athletes by position, grade, skill level, or any custom grouping you want.
             </p>
           </div>
 
           <form
             action={createGroup}
-            className="w-full rounded-2xl border border-slate-800 bg-slate-900 p-5"
+            className="w-full rounded-2xl border border-line bg-surface p-5"
           >
             <input
               type="hidden"
@@ -136,7 +137,7 @@ export default async function TeamGroupsPage({
               <div>
                 <label
                   htmlFor="name"
-                  className="mb-2 block text-sm font-medium text-slate-300"
+                  className="mb-2 block text-sm font-medium text-secondary"
                 >
                   Group name
                 </label>
@@ -147,14 +148,14 @@ export default async function TeamGroupsPage({
                   type="text"
                   required
                   placeholder="Defense"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-emerald-500"
+                  className="w-full rounded-xl border border-control bg-background px-4 py-3 text-foreground outline-none transition placeholder:text-muted focus:border-strong"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="category"
-                  className="mb-2 block text-sm font-medium text-slate-300"
+                  className="mb-2 block text-sm font-medium text-secondary"
                 >
                   Category
                 </label>
@@ -163,7 +164,7 @@ export default async function TeamGroupsPage({
                   id="category"
                   name="category"
                   defaultValue="custom"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-emerald-500"
+                  className="w-full rounded-xl border border-control bg-background px-4 py-3 text-foreground outline-none transition focus:border-strong"
                 >
                   <option value="position">
                     Position
@@ -186,7 +187,7 @@ export default async function TeamGroupsPage({
               <div>
                 <label
                   htmlFor="description"
-                  className="mb-2 block text-sm font-medium text-slate-300"
+                  className="mb-2 block text-sm font-medium text-secondary"
                 >
                   Description
                 </label>
@@ -196,13 +197,13 @@ export default async function TeamGroupsPage({
                   name="description"
                   rows={3}
                   placeholder="Optional description"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-emerald-500"
+                  className="w-full rounded-xl border border-control bg-background px-4 py-3 text-foreground outline-none transition placeholder:text-muted focus:border-strong"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-emerald-500 px-5 py-3 font-semibold text-slate-950 transition hover:bg-emerald-400"
+                className="w-full rounded-xl bg-action px-5 py-3 font-semibold text-on-action transition hover:bg-action-hover"
               >
                 Create group
               </button>
@@ -211,8 +212,8 @@ export default async function TeamGroupsPage({
         </header>
 
         <section className="mb-10 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-            <p className="text-sm text-slate-400">
+          <div className="rounded-2xl border border-line bg-surface p-6">
+            <p className="text-sm text-muted">
               Total groups
             </p>
 
@@ -221,8 +222,8 @@ export default async function TeamGroupsPage({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-            <p className="text-sm text-slate-400">
+          <div className="rounded-2xl border border-line bg-surface p-6">
+            <p className="text-sm text-muted">
               Position groups
             </p>
 
@@ -231,8 +232,8 @@ export default async function TeamGroupsPage({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-            <p className="text-sm text-slate-400">
+          <div className="rounded-2xl border border-line bg-surface p-6">
+            <p className="text-sm text-muted">
               Custom groups
             </p>
 
@@ -248,18 +249,18 @@ export default async function TeamGroupsPage({
               Groups
             </h2>
 
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-muted">
               Athletes can belong to more than one group.
             </p>
           </div>
 
           {teamGroups.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 p-10 text-center">
+            <div className="rounded-2xl border border-dashed border-control bg-surface p-10 text-center">
               <p className="text-lg font-semibold">
                 No groups yet
               </p>
 
-              <p className="mx-auto mt-2 max-w-lg text-sm text-slate-400">
+              <p className="mx-auto mt-2 max-w-lg text-sm text-muted">
                 Create groups such as Defense, Goalies, Seniors, Advanced, or any custom set of athletes you want to manage together.
               </p>
             </div>
@@ -273,11 +274,11 @@ export default async function TeamGroupsPage({
                   <Link
                     key={group.id}
                     href={`/teams/${teamId}/groups/${group.id}`}
-                    className="block rounded-2xl border border-slate-800 bg-slate-900 p-6 transition hover:border-emerald-500 hover:bg-slate-800"
+                    className="block rounded-2xl border border-line bg-surface p-6 transition hover:border-strong hover:bg-subtle"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-sm font-semibold uppercase tracking-wide text-emerald-400">
+                        <p className="text-sm font-semibold uppercase tracking-wide text-emphasis">
                           {group.category ?? "custom"}
                         </p>
 
@@ -286,13 +287,13 @@ export default async function TeamGroupsPage({
                         </h3>
 
                         {group.description && (
-                          <p className="mt-2 text-sm text-slate-400">
+                          <p className="mt-2 text-sm text-muted">
                             {group.description}
                           </p>
                         )}
                       </div>
 
-                      <div className="rounded-full bg-slate-800 px-3 py-1 text-sm font-medium text-slate-300">
+                      <div className="rounded-full bg-subtle px-3 py-1 text-sm font-medium text-secondary">
                         {memberCount}{" "}
                         {memberCount === 1
                           ? "athlete"
